@@ -12,7 +12,7 @@ import {
 
 const properties = 'updateBaseUrl=https://example.com\nversionCode=2\nversionName=0.1.1\n';
 const config = parseReleaseProperties(properties);
-const apkInfo = { applicationId: 'app.spektralab', versionCode: 2, versionName: '0.1.1', minSdk: 29 };
+const apkInfo = { applicationId: 'app.silvercam', versionCode: 2, versionName: '0.1.1', minSdk: 29 };
 const notes = { en: 'Updates', 'zh-Hans': '更新', 'zh-Hant': '更新' };
 const apk = Buffer.from('fixture binary');
 const source = Buffer.from('fixture source');
@@ -25,7 +25,8 @@ test('feed is generated from actual native APK metadata and all three notes', ()
   const feed = makeNativeFeed(config, apkInfo, notes, sha256(apk));
   assert.equal(feed.versionCode, 2);
   assert.equal(feed.downloadUrl, 'https://example.com/downloads/Silvercam-Android.apk');
-  assert.equal(feed.applicationId, 'app.spektralab');
+  assert.equal(feed.applicationId, 'app.silvercam');
+  assert.throws(() => makeNativeFeed(config, { ...apkInfo, applicationId: 'app.spektralab' }, notes, sha256(apk)));
   assert.deepEqual(feed.releaseNotes, notes);
   assert.throws(() => makeNativeFeed(config, { ...apkInfo, applicationId: 'app.spektralab.prototype' }, notes, sha256(apk)));
   assert.throws(() => makeNativeFeed(config, { ...apkInfo, versionCode: 3 }, notes, sha256(apk)));

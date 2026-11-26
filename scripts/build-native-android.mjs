@@ -42,7 +42,8 @@ const previousPair = await readArtifactPair();
 let previous;
 if (previousPair) {
   const inspected = inspectApk(path.join(outputDir, nativeApkFilename));
-  if (inspected.apk.applicationId === 'app.spektralab') {
+  // Silvercam through 0.1.5 used the SpektraLab ID. Keep checking its signer and version on transition.
+  if (['app.silvercam', 'app.spektralab'].includes(inspected.apk.applicationId)) {
     previous = { ...inspected, apkSha256: sha256(previousPair.apk) };
   } else if (inspected.apk.applicationId !== 'app.spektralab.prototype') {
     throw new Error('Existing download belongs to an unexpected Android application');

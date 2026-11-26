@@ -25,7 +25,7 @@ export function parseReleaseProperties(text) {
 }
 
 export function makeNativeFeed(config, apk, notes, apkSha256) {
-  if (apk.applicationId !== 'app.spektralab') throw new Error('Refusing to publish a prototype or unrelated APK as a native update');
+  if (apk.applicationId !== 'app.silvercam') throw new Error('Refusing to publish a prototype or unrelated APK as a native update');
   if (apk.versionCode !== config.versionCode || apk.versionName !== config.versionName) throw new Error('APK version does not match release configuration');
   if (!Number.isInteger(apk.minSdk) || apk.minSdk !== 29) throw new Error('Update the website Android requirement before changing native minSdk');
   if (!/^[a-f0-9]{64}$/.test(apkSha256)) throw new Error('Invalid APK checksum');

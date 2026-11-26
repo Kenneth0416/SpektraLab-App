@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "applicationId": "app.spektralab",
-  "versionCode": 6,
-  "versionName": "0.1.5",
+  "applicationId": "app.silvercam",
+  "versionCode": 7,
+  "versionName": "0.1.6",
   "minSdk": 29,
   "downloadUrl": "https://silvercam.convert-md.com/downloads/Silvercam-Android.apk",
-  "sha256": "771e8d0305f53d240736a4395806094185c4ab8d1f729ded9d8e723e6eb08591",
+  "sha256": "95a663e314be56840d5189477a2d45419c110e962fa52c04f3cd214a72cace17",
   "releaseNotes": {
-    "en": "Silvercam now checks for updates and downloads Android releases directly from the official website.",
-    "zh-Hans": "应用现通过银盐工坊官网检查更新和下载安装包。",
-    "zh-Hant": "應用程式現透過銀鹽工坊官網檢查更新及下載安裝包。"
+    "en": "Silvercam has its own Android package and can be installed alongside SpektraLab. For version 0.1.5 or earlier, install this release from the website as a separate app. Existing app data stays in the old installation.",
+    "zh-Hans": "银盐工坊现可与 SpektraLab 同时安装。使用 0.1.5 或更早版本的用户，请从官网单独安装新版。旧数据保留在原应用中。",
+    "zh-Hant": "銀鹽工坊現可與 SpektraLab 同時安裝。使用 0.1.5 或更早版本的用戶，請從官網單獨安裝新版。舊資料保留在原應用程式中。"
   }
 }

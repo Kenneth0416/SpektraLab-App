@@ -1,23 +1,23 @@
 {
   "schema": 1,
-  "builtAt": "2026-11-18T03:44:04.357Z",
+  "builtAt": "2026-11-26T16:12:08.292Z",
   "apk": {
-    "applicationId": "app.spektralab",
-    "versionCode": 6,
-    "versionName": "0.1.5",
+    "applicationId": "app.silvercam",
+    "versionCode": 7,
+    "versionName": "0.1.6",
     "minSdk": 29
   },
   "signerSha256": "4b813e686aab33e66b24d08b7a77e1085cc5070d0ea521a31200bd5d292a7822",
-  "releaseProperties": "# Native Android release. Keep this URL stable once an APK has been distributed.\n# For website hosting, set this to the site's HTTPS origin (without a trailing slash).\nupdateBaseUrl=https://silvercam.convert-md.com\nversionCode=6\nversionName=0.1.5\n",
+  "releaseProperties": "# Native Android release. Keep this URL stable once an APK has been distributed.\n# For website hosting, set this to the site's HTTPS origin (without a trailing slash).\nupdateBaseUrl=https://silvercam.convert-md.com\nversionCode=7\nversionName=0.1.6\n",
   "releaseNotes": {
-    "en": "Silvercam now checks for updates and downloads Android releases directly from the official website.",
-    "zh-Hans": "应用现通过银盐工坊官网检查更新和下载安装包。",
-    "zh-Hant": "應用程式現透過銀鹽工坊官網檢查更新及下載安裝包。"
+    "en": "Silvercam has its own Android package and can be installed alongside SpektraLab. For version 0.1.5 or earlier, install this release from the website as a separate app. Existing app data stays in the old installation.",
+    "zh-Hans": "银盐工坊现可与 SpektraLab 同时安装。使用 0.1.5 或更早版本的用户，请从官网单独安装新版。旧数据保留在原应用中。",
+    "zh-Hant": "銀鹽工坊現可與 SpektraLab 同時安裝。使用 0.1.5 或更早版本的用戶，請從官網單獨安裝新版。舊資料保留在原應用程式中。"
   },
-  "apkSha256": "771e8d0305f53d240736a4395806094185c4ab8d1f729ded9d8e723e6eb08591",
-  "sourceSha256": "0bc1aa56d25a21b4ccf5907aae5246803ca84c65f54d18b4f8e496a7de92a32d",
-  "sourceDigest": "d98c7c416e97818b15700877cf59ec77cb268868bd02f383b3edbade1cecf97e",
-  "nativeInputDigest": "53ee8d744f42edf32df60ae9b69eb9478a582f2a0ed350f8a1910719efe2368c",
+  "apkSha256": "95a663e314be56840d5189477a2d45419c110e962fa52c04f3cd214a72cace17",
+  "sourceSha256": "49281a458c0ef214d90ae7c907ba0925579296a972570a8319bcf09a0d74ad8f",
+  "sourceDigest": "b3521dd77ecf937639eca94889d94757b5a77d15bacc2d6d26076f30ac08ac75",
+  "nativeInputDigest": "8aa5cfeaad28b91bc7642f0b975414f5a9d90ed8a71b76bc2ee90669f193604f",
   "files": [
     {
       "name": ".gitignore",
@@ -37,7 +37,7 @@
     {
       "name": "README.md",
       "mode": 420,
-      "sha256": "8496a9769f82f1d039da2704362d4dd37f972b27fa2b1a8cce36b236305b9f9d"
+      "sha256": "742fcad194c829851ea03a285918afe40cee0c34f871242116d06fda91ab6005"
     },
     {
       "name": "android/app/build.gradle",
@@ -247,7 +247,7 @@
     {
       "name": "app/build.gradle.kts",
       "mode": 420,
-      "sha256": "0f5e08540d459b57de5b3ac14a1742d6dd44a8a15f6aee45b25a3787ad4579dc"
+      "sha256": "dc3e2107122006313e6e7680be2b17bfc713ff3f197ddeeb5fb80e91c3ef0e4a"
     },
     {
       "name": "app/src/main/AndroidManifest.xml",
@@ -1107,7 +1107,7 @@
     {
       "name": "docs/ANDROID_UPDATES.md",
       "mode": 420,
-      "sha256": "2524bb53c2a8a3b790fd5c12252126856b9ffdbd530bd2387746274496360fc1"
+      "sha256": "20da06d793560c9f45da474b489160ecd459ee93340dc48073e1513d758116a7"
     },
     {
       "name": "docs/DEPLOYMENT.md",
@@ -1802,12 +1802,12 @@
     {
       "name": "release/android-notes.json",
       "mode": 420,
-      "sha256": "28808872898e2799b29348bc8dfcc074b9d76d11c10d6ea529a1b87135eb10fa"
+      "sha256": "0fcefc2775e29f27e53b98064bd88a3c579f3127725c677aab15bfd5d004191f"
     },
     {
       "name": "release/android.properties",
       "mode": 420,
-      "sha256": "23f86b4a06c7c93dd7e90f57f7c5722025bfb4fecebbf56fc33e1d5abe180341"
+      "sha256": "1fa1559403df085111d87d5e0688957a2a7c389cec20e0ea73541a68b393acb3"
     },
     {
       "name": "scripts/build-android.mjs",
@@ -1822,7 +1822,7 @@
     {
       "name": "scripts/build-native-android.mjs",
       "mode": 420,
-      "sha256": "4245a6e2e6de437b513318232cb14ce4d8898bf2c497255f51ecb617b25858af"
+      "sha256": "b3a7e17852eb83f18706b88cc9f357eca320fee40face410cd4b38528e792e5b"
     },
     {
       "name": "scripts/download-archives.mjs",
@@ -1837,12 +1837,12 @@
     {
       "name": "scripts/native-release.mjs",
       "mode": 420,
-      "sha256": "4f780b5b618e9c8e6d24a4587c45965b12c38f1c7a61cf099cfe0a59fa925d63"
+      "sha256": "bbc309e3bcc7056bdbb4a391944c13090e2578e2de67f0115f3ab67a565f795f"
     },
     {
       "name": "scripts/native-release.test.mjs",
       "mode": 420,
-      "sha256": "476e0ba1320bc19736f09524ffd344eba7ea35ab690c36446f7c3d72def98a43"
+      "sha256": "614a12812bf7e9752a4ca44fa7e52fb934ac89992e5f6d1e2d3196b3f4a90802"
     },
     {
       "name": "scripts/package-downloads.mjs",

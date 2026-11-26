@@ -20,7 +20,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.spektralab"
+        applicationId = "app.silvercam"
         minSdk = 29
         targetSdk = 35
         versionCode = nativeRelease.getProperty("versionCode").toInt()

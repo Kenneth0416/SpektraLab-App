@@ -83,6 +83,7 @@
     <string name="original_image">ORIGINAL</string>
     <string name="unread_original">Unable to read the original</string>
     <string name="back_to_lightbox">‹ Lightbox</string>
+    <string name="back_to_camera">‹ Camera</string>
     <string name="pause">Pause</string>
     <string name="play_with_duration">Play %1$s</string>
     <string name="release_to_film">Release to return to film</string>
@@ -144,6 +145,7 @@
     <string name="flash_on">Flash on</string>
     <string name="flash_auto">Flash auto</string>
     <string name="flash_off">Flash off</string>
+    <string name="flash_disabled_raw_burst">Flash unavailable in RAW burst</string>
     <string name="adjust">Adjust</string>
     <string name="close_adjustments">Close adjustments</string>
     <string name="camera_permission_explanation">Camera access is needed for the viewfinder</string>
@@ -197,6 +199,8 @@
     <string name="settings_pasted_count">Pasted to %1$d items</string>
     <string name="select_items_to_remove">Circle the items you want to remove first</string>
     <string name="items_removed">Removed %1$d items; gallery originals are unchanged</string>
+    <string name="remove_confirm_title">Remove %1$d item(s) from lightbox?</string>
+    <string name="remove_confirm_body">Film edits for these items will be cleared. Original files in your gallery are not affected.</string>
     <string name="recipe_applied">Applied: %1$s</string>
     <string name="my_recipe">My recipe %1$d</string>
     <string name="recipe_saved">Saved recipe card: %1$s</string>
@@ -293,6 +297,7 @@
     <string name="camera_format_jpeg">JPEG standard capture</string>
     <string name="camera_format_raw">Single RAW</string>
     <string name="camera_format_raw_burst">Multi-frame RAW</string>
+    <string name="camera_raw_unsupported">RAW not supported on this lens</string>
     <string name="merging_percent">Merging %1$d%%</string>
     <string name="focus_locked">Focus locked</string>
     <string name="burst_merged">Merged %.1f frames</string>

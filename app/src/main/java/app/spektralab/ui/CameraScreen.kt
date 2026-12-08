@@ -132,6 +132,48 @@ internal fun shouldDismissCameraToolsOnViewfinderTap(
     waistLevel: Boolean,
 ): Boolean = !waistLevel && toolsOpen
 
+internal enum class ShutterBlock { BUSY, NEED_PERMISSION, NEED_ADVANCE, NOT_READY, PROCESSING_PREVIOUS }
+
+internal fun shutterBlockReason(
+    busy: Boolean,
+    granted: Boolean,
+    cocked: Boolean,
+    hasSession: Boolean,
+    rawSession: Boolean,
+    shooterAvailable: Boolean,
+): ShutterBlock? = when {
+    busy -> ShutterBlock.BUSY
+    !granted -> ShutterBlock.NEED_PERMISSION
+    !cocked -> ShutterBlock.NEED_ADVANCE
+    !hasSession -> ShutterBlock.NOT_READY
+    rawSession && !shooterAvailable -> ShutterBlock.PROCESSING_PREVIOUS
+    else -> null
+}
+
+internal fun landscapeToolsDrawerWidthDp(availableWidthDp: Float): Float =
+    minOf(availableWidthDp * 0.55f, 340f).coerceAtLeast(0f)
+
+internal fun isFlashDisabledForRawBurst(
+    rawSession: Boolean,
+    multiFrame: Boolean,
+    burstFrames: Int,
+): Boolean = rawSession && multiFrame && burstFrames > 1
+
+internal fun onCameraFormatBadgeTap(
+    current: CameraFormat,
+    rawSupported: Boolean,
+): Pair<CameraFormat?, Int> = if (!rawSupported) {
+    null to R.string.camera_raw_unsupported
+} else {
+    val next = CameraFormat.cycle(current, rawSupported = true)
+    val msg = when (next) {
+        CameraFormat.JPEG -> R.string.camera_format_jpeg
+        CameraFormat.RAW_SINGLE -> R.string.camera_format_raw
+        CameraFormat.RAW_BURST -> R.string.camera_format_raw_burst
+    }
+    next to msg
+}
+
 /**
  * The camera: a live viewfinder through the loaded film, and a shutter that saves the
  * untouched original (the sensor's raw data as DNG when the device offers it) to the
@@ -420,17 +462,28 @@ fun CameraScreen(state: AppState) {
 
     // focal-plane shutter: two blades close over the frame and open again
     fun shoot() {
-        val s = session ?: return state.say(if (granted) R.string.camera_not_ready else R.string.camera_permission_required)
-        if (busy) return
-        // RAW frames are held in memory until they are merged; JPEG hands the file to CameraX
-        // in the background and never blocks the next shot.
-        if (s.raw && !state.shooter.available) return state.say(R.string.previous_shot_processing)
-        if (!cocked) {
-            // shutter is locked until the film is advanced
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            nudge++
-            return
+        when (shutterBlockReason(
+            busy = busy,
+            granted = granted,
+            cocked = cocked,
+            hasSession = session != null,
+            rawSession = session?.raw == true,
+            shooterAvailable = state.shooter.available,
+        )) {
+            ShutterBlock.BUSY -> return
+            ShutterBlock.NEED_PERMISSION -> return state.say(R.string.camera_permission_required)
+            ShutterBlock.NEED_ADVANCE -> {
+                // shutter is locked until the film is advanced
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                nudge++
+                state.say(R.string.advance_film_first)
+                return
+            }
+            ShutterBlock.NOT_READY -> return state.say(R.string.camera_not_ready)
+            ShutterBlock.PROCESSING_PREVIOUS -> return state.say(R.string.previous_shot_processing)
+            null -> {}
         }
+        val s = session ?: return
         busy = true
         cocked = false
         prefs.edit().putBoolean("cocked", false).apply()
@@ -561,32 +614,46 @@ fun CameraScreen(state: AppState) {
             Text(when (raw) { true -> if (multiFrame) "RAW×$burstFrames" else "RAW"; false -> "JPEG"; null -> "…" },
                 fontFamily = Fonts.mono, fontSize = 10.sp,
                 color = if (raw == true) accent else Pal.dim,
-                modifier = Modifier.springClick {
-                    val next = CameraFormat.cycle(format, rawSupported)
-                    if (next == format) return@springClick
-                    state.setCameraFormat(next)
-                    state.say(when (next) {
-                        CameraFormat.JPEG -> R.string.camera_format_jpeg
-                        CameraFormat.RAW_SINGLE -> R.string.camera_format_raw
-                        CameraFormat.RAW_BURST -> R.string.camera_format_raw_burst
-                    })
+                modifier = Modifier.testTag("camera_format_badge").springClick {
+                    val (next, msg) = onCameraFormatBadgeTap(format, rawSupported)
+                    if (next != null) state.setCameraFormat(next)
+                    state.say(msg)
                 }.graphicsLayer { rotationZ = iconTurn }.padding(6.dp).border(1.dp, if (raw == true) accent else Pal.off, RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
         merging?.let { Text(stringResource(R.string.merging_percent, (it * 100).toInt()), fontFamily = Fonts.mono, fontSize = 10.sp, color = Pal.dim,
             modifier = Modifier.graphicsLayer { rotationZ = iconTurn }.padding(2.dp)) }
         gap()
-        val flashLabel = stringResource(when (flash) {
+        val flashDisabled = isFlashDisabledForRawBurst(
+            rawSession = session?.raw == true,
+            multiFrame = multiFrame,
+            burstFrames = burstFrames,
+        )
+        val flashLabel = stringResource(when (if (flashDisabled) ImageCapture.FLASH_MODE_OFF else flash) {
             ImageCapture.FLASH_MODE_ON -> R.string.flash_on
             ImageCapture.FLASH_MODE_AUTO -> R.string.flash_auto
             else -> R.string.flash_off
         })
-        Text(flashLabel, color = if (flash == ImageCapture.FLASH_MODE_OFF) Pal.dim else Pal.text, fontSize = 13.sp, modifier = Modifier.springClick {
-            flash = when (flash) {
-                ImageCapture.FLASH_MODE_OFF -> ImageCapture.FLASH_MODE_AUTO
-                ImageCapture.FLASH_MODE_AUTO -> ImageCapture.FLASH_MODE_ON
-                else -> ImageCapture.FLASH_MODE_OFF
-            }
-        }.graphicsLayer { rotationZ = iconTurn }.padding(8.dp))
+        Text(flashLabel,
+            color = when {
+                flashDisabled -> Pal.off
+                flash == ImageCapture.FLASH_MODE_OFF -> Pal.dim
+                else -> Pal.text
+            },
+            fontSize = 13.sp,
+            modifier = Modifier.testTag("camera_flash_button").springClick {
+                if (flashDisabled) {
+                    state.say(R.string.flash_disabled_raw_burst)
+                } else {
+                    flash = when (flash) {
+                        ImageCapture.FLASH_MODE_OFF -> ImageCapture.FLASH_MODE_AUTO
+                        ImageCapture.FLASH_MODE_AUTO -> ImageCapture.FLASH_MODE_ON
+                        else -> ImageCapture.FLASH_MODE_OFF
+                    }
+                }
+            }.graphicsLayer {
+                rotationZ = iconTurn
+                if (flashDisabled) alpha = 0.6f
+            }.padding(8.dp))
         Text(stringResource(R.string.recipes), color = Pal.text, fontSize = 13.sp, modifier = Modifier.springClick { state.openRecipes() }.graphicsLayer { rotationZ = iconTurn }.padding(8.dp))
         // the film settings stay out of the way until asked for
         val toolsInk by animateColorAsState(if (toolsOpen) Pal.dink else Pal.text, tween(180), label = "toolsInk")
@@ -1021,11 +1088,12 @@ fun CameraScreen(state: AppState) {
                     topItems { }
                     if (short) { counter(); motor() }
                 }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                    val drawerWidth = landscapeToolsDrawerWidthDp(maxWidth.value).dp
                     viewfinderPart(Modifier.fillMaxSize(), false)
                     androidx.compose.animation.AnimatedVisibility(toolsOpen, Modifier.align(Alignment.CenterEnd),
                         enter = slideInHorizontally(Motion.glideOffset) { it } + fadeIn(), exit = slideOutHorizontally(tween(200)) { it } + fadeOut()) {
-                        toolsPart(Modifier.width(340.dp).fillMaxHeight().padding(6.dp))
+                        toolsPart(Modifier.width(drawerWidth).fillMaxHeight().padding(6.dp))
                     }
                 }
                 Column(Modifier.fillMaxHeight().padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,

@@ -1,5 +1,6 @@
 package app.spektralab.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
@@ -25,6 +26,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -51,9 +54,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -77,6 +82,13 @@ fun LibraryScreen(state: AppState) {
     val selecting by state.selecting.collectAsState()
     val picked by state.picked.collectAsState()
     val importing by state.importing.collectAsState()
+    val activeSheet by state.sheet.collectAsState()
+    val coffeePrompt by state.coffeePrompt.collectAsState()
+    val settingsOpen by state.settingsOpen.collectAsState()
+    var confirmRemove by remember { mutableStateOf(false) }
+    LaunchedEffect(selecting, picked.isEmpty()) {
+        if (!selecting || picked.isEmpty()) confirmRemove = false
+    }
     // the lightbox "switches on" like a fluorescent tube
     val tube by tubeFlicker()
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -195,9 +207,95 @@ fun LibraryScreen(state: AppState) {
                             0 -> BarButton(stringResource(R.string.paste_settings), if (clip != null) Pal.paper else Color(0xFF8F8A7E), cell) { state.pasteToPicked() }
                             1 -> BarButton(stringResource(R.string.recipes), Pal.paper, cell) { state.openRecipes() }
                             2 -> BarButton(stringResource(R.string.export_action), Pal.paper, cell) { state.openExport(state.picked.value) }
-                            else -> BarButton(stringResource(R.string.remove), Pal.paper, cell) { state.removePicked() }
+                            else -> BarButton(
+                                stringResource(R.string.remove),
+                                if (picked.isNotEmpty()) Pal.safelight else Pal.safelight.copy(alpha = 0.45f),
+                                cell,
+                            ) {
+                                if (state.picked.value.isNotEmpty()) confirmRemove = true
+                                else state.removePicked()
+                            }
                         }
                     }
+                }
+            }
+        }
+        if (confirmRemove && selecting && picked.isNotEmpty()) {
+            RemoveConfirmDialog(
+                count = picked.size,
+                onCancel = { confirmRemove = false },
+                onConfirm = {
+                    confirmRemove = false
+                    state.removePicked()
+                },
+                backEnabled = activeSheet == Sheet.NONE && !coffeePrompt && !settingsOpen,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun RemoveConfirmDialog(
+    count: Int,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    backEnabled: Boolean = true,
+) {
+    BackHandler(enabled = backEnabled, onBack = onCancel)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0x99000000))
+                .clickable(remember { MutableInteractionSource() }, null, onClick = onCancel)
+                .testTag("remove_confirm_scrim"),
+        )
+        Column(
+            Modifier
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 380.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Pal.darkPanel)
+                .border(1.dp, Pal.line, RoundedCornerShape(18.dp))
+                .pointerInput(Unit) { detectTapGestures { } }
+                .padding(20.dp)
+                .testTag("remove_confirm_dialog"),
+        ) {
+            Text(
+                stringResource(R.string.remove_confirm_title, count),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Pal.text,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.remove_confirm_body),
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                color = Pal.dim,
+            )
+            Spacer(Modifier.height(18.dp))
+            ActionGroup(2) { index, cell ->
+                if (index == 0) {
+                    ActionButton(
+                        stringResource(R.string.cancel),
+                        Pal.text,
+                        cell.testTag("remove_confirm_cancel"),
+                        border = Pal.off,
+                        onClick = onCancel,
+                    )
+                } else {
+                    ActionButton(
+                        stringResource(R.string.remove),
+                        Pal.dink,
+                        cell.testTag("remove_confirm_accept"),
+                        fill = Pal.safelight,
+                        bold = true,
+                        onClick = onConfirm,
+                    )
                 }
             }
         }

@@ -81,9 +81,68 @@ class LanguagePreferenceTest {
         assertEquals("Close adjustments", stringFor("fr", R.string.close_adjustments))
     }
 
-    private fun stringFor(tag: String, resId: Int = R.string.library_title): String {
+    @Test
+    fun uxFixStringsResolveForEverySupportedLocale() {
+        assertEquals("‹ Camera", stringFor("en", R.string.back_to_camera))
+        assertEquals("‹ 相机", stringFor("zh-CN", R.string.back_to_camera))
+        assertEquals("‹ 相机", stringFor("zh-SG", R.string.back_to_camera))
+        assertEquals("‹ 相机", stringFor("zh-Hans", R.string.back_to_camera))
+        assertEquals("‹ 相機", stringFor("zh-TW", R.string.back_to_camera))
+        assertEquals("‹ 相機", stringFor("zh-HK", R.string.back_to_camera))
+        assertEquals("‹ 相機", stringFor("zh-Hant", R.string.back_to_camera))
+        assertEquals("‹ Camera", stringFor("fr", R.string.back_to_camera))
+
+        assertEquals("Flash unavailable in RAW burst", stringFor("en", R.string.flash_disabled_raw_burst))
+        assertEquals("多帧 RAW 不支持闪光灯", stringFor("zh-CN", R.string.flash_disabled_raw_burst))
+        assertEquals("多帧 RAW 不支持闪光灯", stringFor("zh-Hans", R.string.flash_disabled_raw_burst))
+        assertEquals("多幀 RAW 不支援閃光燈", stringFor("zh-TW", R.string.flash_disabled_raw_burst))
+        assertEquals("多幀 RAW 不支援閃光燈", stringFor("zh-Hant", R.string.flash_disabled_raw_burst))
+        assertEquals("Flash unavailable in RAW burst", stringFor("fr", R.string.flash_disabled_raw_burst))
+
+        assertEquals("RAW not supported on this lens", stringFor("en", R.string.camera_raw_unsupported))
+        assertEquals("当前镜头不支持 RAW", stringFor("zh-CN", R.string.camera_raw_unsupported))
+        assertEquals("当前镜头不支持 RAW", stringFor("zh-Hans", R.string.camera_raw_unsupported))
+        assertEquals("目前鏡頭不支援 RAW", stringFor("zh-TW", R.string.camera_raw_unsupported))
+        assertEquals("目前鏡頭不支援 RAW", stringFor("zh-Hant", R.string.camera_raw_unsupported))
+        assertEquals("RAW not supported on this lens", stringFor("fr", R.string.camera_raw_unsupported))
+
+        assertEquals("Remove 3 item(s) from lightbox?", stringFor("en", R.string.remove_confirm_title, 3))
+        assertEquals("从灯箱移除 3 项？", stringFor("zh-CN", R.string.remove_confirm_title, 3))
+        assertEquals("从灯箱移除 3 项？", stringFor("zh-Hans", R.string.remove_confirm_title, 3))
+        assertEquals("從燈箱移除 3 項？", stringFor("zh-TW", R.string.remove_confirm_title, 3))
+        assertEquals("從燈箱移除 3 項？", stringFor("zh-Hant", R.string.remove_confirm_title, 3))
+        assertEquals("Remove 3 item(s) from lightbox?", stringFor("fr", R.string.remove_confirm_title, 3))
+
+        assertEquals(
+            "Film edits for these items will be cleared. Original files in your gallery are not affected.",
+            stringFor("en", R.string.remove_confirm_body),
+        )
+        assertEquals(
+            "这些项目的胶片调整会被清除，相册原片不受影响。",
+            stringFor("zh-CN", R.string.remove_confirm_body),
+        )
+        assertEquals(
+            "这些项目的胶片调整会被清除，相册原片不受影响。",
+            stringFor("zh-Hans", R.string.remove_confirm_body),
+        )
+        assertEquals(
+            "這些項目的膠片調整會被清除，相簿原片不受影響。",
+            stringFor("zh-TW", R.string.remove_confirm_body),
+        )
+        assertEquals(
+            "這些項目的膠片調整會被清除，相簿原片不受影響。",
+            stringFor("zh-Hant", R.string.remove_confirm_body),
+        )
+        assertEquals(
+            "Film edits for these items will be cleared. Original files in your gallery are not affected.",
+            stringFor("fr", R.string.remove_confirm_body),
+        )
+    }
+
+    private fun stringFor(tag: String, resId: Int = R.string.library_title, vararg args: Any): String {
         val configuration = Configuration(context.resources.configuration)
         configuration.setLocales(LocaleList.forLanguageTags(tag))
-        return context.createConfigurationContext(configuration).getString(resId)
+        val localized = context.createConfigurationContext(configuration)
+        return if (args.isEmpty()) localized.getString(resId) else localized.getString(resId, *args)
     }
 }

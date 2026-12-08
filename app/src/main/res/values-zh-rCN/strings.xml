@@ -82,6 +82,7 @@
     <string name="original_image">原图 ORIGINAL</string>
     <string name="unread_original">无法读取原片</string>
     <string name="back_to_lightbox">‹ 灯箱</string>
+    <string name="back_to_camera">‹ 相机</string>
     <string name="pause">暂停</string>
     <string name="play_with_duration">播放 %1$s</string>
     <string name="release_to_film">松开回到胶片</string>
@@ -143,6 +144,7 @@
     <string name="flash_on">闪光 开</string>
     <string name="flash_auto">闪光 自动</string>
     <string name="flash_off">闪光 关</string>
+    <string name="flash_disabled_raw_burst">多帧 RAW 不支持闪光灯</string>
     <string name="adjust">调整</string>
     <string name="close_adjustments">收起调整</string>
     <string name="camera_permission_explanation">需要相机权限才能取景</string>
@@ -196,6 +198,8 @@
     <string name="settings_pasted_count">已粘贴到 %1$d 项</string>
     <string name="select_items_to_remove">先圈出要移除的项目</string>
     <string name="items_removed">已移除 %1$d 项，相册原片不受影响</string>
+    <string name="remove_confirm_title">从灯箱移除 %1$d 项？</string>
+    <string name="remove_confirm_body">这些项目的胶片调整会被清除，相册原片不受影响。</string>
     <string name="recipe_applied">已套用：%1$s</string>
     <string name="my_recipe">我的配方 %1$d</string>
     <string name="recipe_saved">已写成配方卡：%1$s</string>
@@ -292,6 +296,7 @@
     <string name="camera_format_jpeg">JPEG 标准拍摄</string>
     <string name="camera_format_raw">单帧 RAW</string>
     <string name="camera_format_raw_burst">多帧 RAW</string>
+    <string name="camera_raw_unsupported">当前镜头不支持 RAW</string>
     <string name="merging_percent">合成 %1$d%%</string>
     <string name="focus_locked">对焦锁定</string>
     <string name="burst_merged">%.1f 帧合成完成</string>

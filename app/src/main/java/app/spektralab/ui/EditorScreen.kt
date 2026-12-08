@@ -1,6 +1,7 @@
 package app.spektralab.ui
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
@@ -115,6 +116,15 @@ private val TOOLS = listOf(
     ToolDef("fmt") { it.copy(format = "135", border = "none", dateStamp = false) },
 )
 
+@StringRes
+internal fun editorBackLabelRes(fromCamera: Boolean): Int =
+    if (fromCamera) R.string.back_to_camera else R.string.back_to_lightbox
+
+internal fun shouldShowToolModifiedDot(toolId: String, look: Look, positive: Boolean): Boolean {
+    if (positive && (toolId == "paper" || toolId == "color")) return false
+    return TOOLS.firstOrNull { it.id == toolId }?.let { it.keys(look) != look } ?: false
+}
+
 @Composable
 private fun toolLabel(id: String): String = stringResource(when (id) {
     "film" -> R.string.tool_film
@@ -151,6 +161,7 @@ fun EditorScreen(state: AppState, id: Long) {
     val accent by animateColorAsState(Color(Catalog.film(look.film).accent), tween(500), label = "accent")
     val history by state.history.collectAsState()
     val redo by state.redo.collectAsState()
+    val fromCamera by state.cameraOpen.collectAsState()
     var tool by rememberSaveable { mutableStateOf("film") }
     var playing by remember { mutableStateOf(false) }
     var hold by remember { mutableStateOf(false) }
@@ -255,7 +266,12 @@ fun EditorScreen(state: AppState, id: Long) {
         .displayCutoutPadding().onGloballyPositioned { origin = it.positionInWindow() }) {
         // 0. top bar
         Row(Modifier.fillMaxWidth().dealIn(0, fromY = -40f).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.back_to_lightbox), color = Pal.text, fontSize = 15.sp, modifier = Modifier.springClick { state.back() }.padding(6.dp))
+            Text(
+                stringResource(editorBackLabelRes(fromCamera)),
+                color = Pal.text,
+                fontSize = 15.sp,
+                modifier = Modifier.testTag("editor_back_button").springClick { state.back() }.padding(6.dp),
+            )
             Spacer(Modifier.weight(1f))
             KickGlyph("↶", history.isNotEmpty(), -1f) { state.undo() }
             KickGlyph("↷", redo.isNotEmpty(), 1f) { state.redoStep() }
@@ -478,12 +494,13 @@ private fun ToolTabStrip(
     onTool: (String) -> Unit,
     look: Look,
     accent: Color,
+    positive: Boolean,
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.horizontalScroll(scrollState).padding(horizontal = 8.dp)) {
         TOOLS.forEach { t ->
-            val modified = t.keys(look) != look
+            val modified = shouldShowToolModifiedDot(t.id, look, positive)
             val on = t.id == tool
             val dot by animateFloatAsState(if (modified) 1f else 0f, Motion.settle, label = "dot")
             val bar by animateFloatAsState(if (on) 1f else 0f, Motion.settle, label = "bar")
@@ -511,11 +528,13 @@ fun ToolDeck(state: AppState, tool: String, onTool: (String) -> Unit, look: Look
              dismissDirection: ToolDeckDismissDirection = ToolDeckDismissDirection.DOWN,
              enableDismissSwipe: Boolean = onDismiss != null,
              onDismissDrag: (Float) -> Unit = {},
-             onDismissCancel: () -> Unit = {}) {
-    Column(Modifier.fillMaxSize().dealIn(2, fromY = 120f)) {
+             onDismissCancel: () -> Unit = {},
+             animateEntry: Boolean = onDismiss == null) {
+    val rootModifier = if (animateEntry) Modifier.fillMaxSize().dealIn(2, fromY = 120f) else Modifier.fillMaxSize()
+    Column(rootModifier) {
         val tabScroll = rememberScrollState()
         if (onDismiss == null) {
-            ToolTabStrip(tool, onTool, look, accent, tabScroll, Modifier.fillMaxWidth())
+            ToolTabStrip(tool, onTool, look, accent, positive, tabScroll, Modifier.fillMaxWidth())
         } else {
             var closeButtonLeftPx by remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
             val thresholdPx = with(LocalDensity.current) { TOOL_DECK_DISMISS_THRESHOLD.toPx() }
@@ -554,7 +573,7 @@ fun ToolDeck(state: AppState, tool: String, onTool: (String) -> Unit, look: Look
                     )
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    ToolTabStrip(tool, onTool, look, accent, tabScroll, Modifier.weight(1f))
+                    ToolTabStrip(tool, onTool, look, accent, positive, tabScroll, Modifier.weight(1f))
                     Box(Modifier.width(1.dp).height(16.dp).background(Pal.line))
                     val closeDescription = stringResource(R.string.close_adjustments)
                     Box(
@@ -802,11 +821,13 @@ private fun ToolPanel(state: AppState, tool: String, isVideo: Boolean, look: Loo
         }
         "color" -> {
             if (positive) Text(stringResource(R.string.positive_filter_message), color = Pal.dim, fontSize = 12.sp)
-            RulerSlider(stringResource(R.string.yellow_filter), look.yFilter, -50.0..50.0, 1.0, 0.0, accent, { signed(it, 0, " CC") },
-                minus = Pal.yellowFilter, plus = Pal.blueShift) { set("y", look.copy(yFilter = it)) }
-            RulerSlider(stringResource(R.string.magenta_filter), look.mFilter, -50.0..50.0, 1.0, 0.0, accent, { signed(it, 0, " CC") },
-                minus = Pal.magentaFilter, plus = Pal.greenShift) { set("m", look.copy(mFilter = it)) }
-            Text(stringResource(R.string.color_filter_hint), color = Pal.dim, fontSize = 12.sp)
+            else {
+                RulerSlider(stringResource(R.string.yellow_filter), look.yFilter, -50.0..50.0, 1.0, 0.0, accent, { signed(it, 0, " CC") },
+                    minus = Pal.yellowFilter, plus = Pal.blueShift) { set("y", look.copy(yFilter = it)) }
+                RulerSlider(stringResource(R.string.magenta_filter), look.mFilter, -50.0..50.0, 1.0, 0.0, accent, { signed(it, 0, " CC") },
+                    minus = Pal.magentaFilter, plus = Pal.greenShift) { set("m", look.copy(mFilter = it)) }
+                Text(stringResource(R.string.color_filter_hint), color = Pal.dim, fontSize = 12.sp)
+            }
         }
         "fmt" -> {
             FlowRow { Catalog.formats.forEach { f -> Chip(formatLabel(f), f.id == look.format, accent) { set("fmt", look.copy(format = f.id)) } } }

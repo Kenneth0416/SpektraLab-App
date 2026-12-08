@@ -31,6 +31,7 @@ import app.spektralab.ui.Sheet
 import app.spektralab.ui.Sheets
 import app.spektralab.ui.UpdateDialog
 import app.spektralab.ui.SettingsScreen
+import app.spektralab.update.UpdatePrompt
 
 class MainActivity : AppCompatActivity() {
     private val state: AppState by viewModels()
@@ -49,7 +50,26 @@ class MainActivity : AppCompatActivity() {
     /** Volume keys release the shutter in the camera, like on every phone camera. */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
         val isVolume = keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
-        if (isVolume && state.cameraOpen.value && state.editId.value == null) {
+        if (isVolume && shouldVolumeKeyTriggerShutter(
+                cameraOpen = state.cameraOpen.value,
+                editId = state.editId.value,
+                sheet = state.sheet.value,
+                settingsOpen = state.settingsOpen.value,
+                coffeePrompt = state.coffeePrompt.value,
+                hasUpdatePrompt = isUpdateDialogVisible(
+                    prompt = state.updates.prompt.value,
+                    sheet = state.sheet.value,
+                    coffeePrompt = state.coffeePrompt.value,
+                    editId = state.editId.value,
+                    cameraOpen = state.cameraOpen.value,
+                    selecting = state.selecting.value,
+                    importing = state.importing.value,
+                    exporting = state.exports.state.value != null,
+                    merging = state.merging.value != null,
+                    settingsOpen = state.settingsOpen.value,
+                ),
+                hasShutterCollector = state.shutterKey.subscriptionCount.value > 0,
+            )) {
             if (event.repeatCount == 0) state.shutterKey.tryEmit(Unit)
             return true
         }
@@ -89,8 +109,18 @@ class MainActivity : AppCompatActivity() {
                 val importing by state.importing.collectAsState()
                 val exporting by state.exports.state.collectAsState()
                 val merging by state.merging.collectAsState()
-                val canRemind = sheet == Sheet.NONE && !coffeePrompt && editId == null && !cameraOpen &&
-                    !selecting && !importing && exporting == null && merging == null
+                val showUpdateDialog = isUpdateDialogVisible(
+                    prompt = updatePrompt,
+                    sheet = sheet,
+                    coffeePrompt = coffeePrompt,
+                    editId = editId,
+                    cameraOpen = cameraOpen,
+                    selecting = selecting,
+                    importing = importing,
+                    exporting = exporting != null,
+                    merging = merging != null,
+                    settingsOpen = settingsOpen,
+                )
                 BackHandler(coffeePrompt || sheet != Sheet.NONE || editId != null || selecting || cameraOpen || settingsOpen) {
                     when {
                         coffeePrompt -> state.snoozeCoffeePrompt()
@@ -113,9 +143,11 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     Sheets(state)
-                    updatePrompt?.takeIf { canRemind || (it.manual && settingsOpen && !coffeePrompt && sheet == Sheet.NONE) }?.let { prompt ->
-                        UpdateDialog(prompt.release, onLater = state.updates::dismissPrompt,
-                            onOpened = state.updates::dismissPrompt)
+                    if (showUpdateDialog) {
+                        updatePrompt?.let { prompt ->
+                            UpdateDialog(prompt.release, onLater = state.updates::dismissPrompt,
+                                onOpened = state.updates::dismissPrompt)
+                        }
                     }
                     if (coffeePrompt) CoffeePromptDialog(
                         onLater = state::snoozeCoffeePrompt,
@@ -126,3 +158,38 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+
+internal fun isUpdateDialogVisible(
+    prompt: UpdatePrompt?,
+    sheet: Sheet,
+    coffeePrompt: Boolean,
+    editId: Long?,
+    cameraOpen: Boolean,
+    selecting: Boolean,
+    importing: Boolean,
+    exporting: Boolean,
+    merging: Boolean,
+    settingsOpen: Boolean,
+): Boolean {
+    if (prompt == null) return false
+    val canRemind = sheet == Sheet.NONE && !coffeePrompt && editId == null && !cameraOpen &&
+        !selecting && !importing && !exporting && !merging
+    return canRemind || (prompt.manual && settingsOpen && !coffeePrompt && sheet == Sheet.NONE)
+}
+
+internal fun shouldVolumeKeyTriggerShutter(
+    cameraOpen: Boolean,
+    editId: Long?,
+    sheet: Sheet,
+    settingsOpen: Boolean,
+    coffeePrompt: Boolean,
+    hasUpdatePrompt: Boolean,
+    hasShutterCollector: Boolean,
+): Boolean =
+    cameraOpen &&
+        editId == null &&
+        sheet == Sheet.NONE &&
+        !settingsOpen &&
+        !coffeePrompt &&
+        !hasUpdatePrompt &&
+        hasShutterCollector

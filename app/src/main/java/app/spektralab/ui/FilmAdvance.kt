@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import app.spektralab.R
@@ -47,6 +48,16 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+internal const val FILM_ADVANCE_DRAG_THRESHOLD = 0.6f
+internal const val FILM_ADVANCE_FLING_MIN_PROGRESS = 0.45f
+internal const val FILM_ADVANCE_FLING_VELOCITY_PX_PER_SEC = 450f
+
+internal fun shouldCompleteFilmAdvance(
+    progress: Float,
+    velocityXPxPerSec: Float,
+): Boolean = progress >= FILM_ADVANCE_DRAG_THRESHOLD ||
+    (progress >= FILM_ADVANCE_FLING_MIN_PROGRESS && velocityXPxPerSec >= FILM_ADVANCE_FLING_VELOCITY_PX_PER_SEC)
 
 /**
  * Film advance lever. Swing it with the thumb (drag towards the right) through its
@@ -126,16 +137,20 @@ fun FilmAdvanceLever(cocked: Boolean, accent: Color, nudge: Int, autoStroke: Int
         }
         .pointerInput(Unit) {
             val travel = 96.dp.toPx()
+            val tracker = VelocityTracker()
             var cur = 0f
             var lastTick = 0
             detectDragGestures(
                 onDragStart = {
                     interacting = true; guideReady = false; interaction++
+                    tracker.resetTracking()
                     cur = p.value; lastTick = (cur * 8).toInt(); scope.launch { p.stop() }
                 },
                 onDragEnd = {
+                    val velocityX = tracker.calculateVelocity().x
+                    val progress = cur
                     scope.launch {
-                        try { if (p.value >= 0.8f) finishStroke() else p.animateTo(0f, Motion.settle) }
+                        try { if (shouldCompleteFilmAdvance(progress, velocityX)) finishStroke() else p.animateTo(0f, Motion.settle) }
                         finally { interacting = false }
                     }
                 },
@@ -147,6 +162,7 @@ fun FilmAdvanceLever(cocked: Boolean, accent: Color, nudge: Int, autoStroke: Int
                 },
             ) { change, drag ->
                 change.consume()
+                tracker.addPosition(change.uptimeMillis, change.position)
                 // the thumb pushes the lever tip to the right and slightly up
                 cur = (cur + (drag.x - drag.y * 0.5f) / travel).coerceIn(0f, 1f)
                 val tick = (cur * 8).toInt()

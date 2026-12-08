@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -32,9 +33,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.spektralab.MainActivity
 import app.spektralab.R
+import app.spektralab.camera.CameraFormat
 import app.spektralab.engine.Look
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -71,6 +74,76 @@ class CameraToolsDismissLogicTest {
         assertFalse(shouldDismissToolDeckSwipe(ToolDeckDismissDirection.DOWN, 40f, 100f, threshold))
         assertFalse(shouldDismissToolDeckSwipe(ToolDeckDismissDirection.RIGHT, 10f, 800f, threshold))
         assertFalse(shouldDismissToolDeckSwipe(ToolDeckDismissDirection.DOWN, -20f, 800f, threshold))
+    }
+
+    @Test
+    fun landscapeToolsDrawerWidthCapsAt340AndLeavesViewfinderSpaceOnNarrowScreens() {
+        assertEquals(340f, landscapeToolsDrawerWidthDp(800f), 0.01f)
+        assertEquals(340f, landscapeToolsDrawerWidthDp(650f), 0.01f)
+        assertEquals(220f, landscapeToolsDrawerWidthDp(400f), 0.01f)
+        assertEquals(165f, landscapeToolsDrawerWidthDp(300f), 0.01f)
+        assertTrue(landscapeToolsDrawerWidthDp(300f) < 300f * 0.6f)
+        assertEquals(0f, landscapeToolsDrawerWidthDp(-10f), 0.01f)
+    }
+
+    @Test
+    fun shutterBlockReasonPrioritizesAdvanceHintWhenUncocked() {
+        assertEquals(
+            ShutterBlock.BUSY,
+            shutterBlockReason(busy = true, granted = false, cocked = false, hasSession = false, rawSession = false, shooterAvailable = false),
+        )
+        assertEquals(
+            ShutterBlock.NEED_PERMISSION,
+            shutterBlockReason(busy = false, granted = false, cocked = false, hasSession = false, rawSession = false, shooterAvailable = true),
+        )
+        assertEquals(
+            ShutterBlock.NEED_ADVANCE,
+            shutterBlockReason(busy = false, granted = true, cocked = false, hasSession = true, rawSession = false, shooterAvailable = true),
+        )
+        assertEquals(
+            ShutterBlock.NEED_ADVANCE,
+            shutterBlockReason(busy = false, granted = true, cocked = false, hasSession = false, rawSession = false, shooterAvailable = true),
+        )
+        assertEquals(
+            ShutterBlock.NOT_READY,
+            shutterBlockReason(busy = false, granted = true, cocked = true, hasSession = false, rawSession = false, shooterAvailable = true),
+        )
+        assertEquals(
+            ShutterBlock.PROCESSING_PREVIOUS,
+            shutterBlockReason(busy = false, granted = true, cocked = true, hasSession = true, rawSession = true, shooterAvailable = false),
+        )
+        assertNull(
+            shutterBlockReason(busy = false, granted = true, cocked = true, hasSession = true, rawSession = true, shooterAvailable = true),
+        )
+    }
+
+    @Test
+    fun flashDisabledOnlyDuringMultiFrameRawBurst() {
+        assertTrue(isFlashDisabledForRawBurst(rawSession = true, multiFrame = true, burstFrames = 4))
+        assertTrue(isFlashDisabledForRawBurst(rawSession = true, multiFrame = true, burstFrames = 2))
+        assertFalse(isFlashDisabledForRawBurst(rawSession = true, multiFrame = true, burstFrames = 1))
+        assertFalse(isFlashDisabledForRawBurst(rawSession = true, multiFrame = false, burstFrames = 4))
+        assertFalse(isFlashDisabledForRawBurst(rawSession = false, multiFrame = true, burstFrames = 4))
+    }
+
+    @Test
+    fun formatBadgeTapShowsUnsupportedHintWithoutChangingFormatWhenRawUnavailable() {
+        assertEquals(null to R.string.camera_raw_unsupported, onCameraFormatBadgeTap(CameraFormat.JPEG, rawSupported = false))
+        assertEquals(null to R.string.camera_raw_unsupported, onCameraFormatBadgeTap(CameraFormat.RAW_BURST, rawSupported = false))
+        assertEquals(CameraFormat.RAW_SINGLE to R.string.camera_format_raw, onCameraFormatBadgeTap(CameraFormat.JPEG, rawSupported = true))
+        assertEquals(CameraFormat.RAW_BURST to R.string.camera_format_raw_burst, onCameraFormatBadgeTap(CameraFormat.RAW_SINGLE, rawSupported = true))
+        assertEquals(CameraFormat.JPEG to R.string.camera_format_jpeg, onCameraFormatBadgeTap(CameraFormat.RAW_BURST, rawSupported = true))
+    }
+
+    @Test
+    fun filmAdvanceThresholdAndFlickVelocityJudgement() {
+        assertTrue(shouldCompleteFilmAdvance(progress = 0.6f, velocityXPxPerSec = 0f))
+        assertTrue(shouldCompleteFilmAdvance(progress = 0.75f, velocityXPxPerSec = -200f))
+        assertTrue(shouldCompleteFilmAdvance(progress = 0.45f, velocityXPxPerSec = FILM_ADVANCE_FLING_VELOCITY_PX_PER_SEC))
+        assertTrue(shouldCompleteFilmAdvance(progress = 0.50f, velocityXPxPerSec = 800f))
+        assertFalse(shouldCompleteFilmAdvance(progress = 0.59f, velocityXPxPerSec = 0f))
+        assertFalse(shouldCompleteFilmAdvance(progress = 0.55f, velocityXPxPerSec = 200f))
+        assertFalse(shouldCompleteFilmAdvance(progress = 0.44f, velocityXPxPerSec = 1200f))
     }
 }
 
@@ -354,6 +427,17 @@ class CameraToolsBackAndViewfinderTest {
         rule.onAllNodesWithTag("camera_tools_panel").assertCountEquals(0)
         assertTrue(state.cameraOpen.value)
     }
+
+    @Test
+    fun tappingFormatBadgeWhenRawUnsupportedShowsUnsupportedHint() {
+        val state = state()
+        rule.runOnUiThread { state.openCamera() }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("camera_format_badge").performClick()
+        rule.waitForIdle()
+        assertEquals(rule.activity.getString(R.string.camera_raw_unsupported), state.hint.value)
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -430,5 +514,95 @@ class CameraToolsLandscapeTest {
         }
         rule.waitForIdle()
         rule.onAllNodesWithTag("camera_tools_panel").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w560dp-h380dp-land-mdpi")
+    fun narrowLandscapeDrawerLeavesClickableViewfinderArea() {
+        val state = AppState(ApplicationProvider.getApplicationContext<Application>())
+        rule.setContent {
+            CompositionLocalProvider(LocalFold provides FoldState()) {
+                Box(Modifier.fillMaxSize()) {
+                    CameraScreen(state)
+                }
+            }
+        }
+
+        rule.onNodeWithTag("camera_adjust_button").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("camera_tools_panel").assertIsDisplayed()
+
+        val finderBounds = rule.onNodeWithTag("camera_viewfinder").fetchSemanticsNode().boundsInRoot
+        val drawerBounds = rule.onNodeWithTag("camera_tools_panel").fetchSemanticsNode().boundsInRoot
+        assertTrue(drawerBounds.width <= 340f)
+        assertTrue(drawerBounds.width < finderBounds.width * 0.65f)
+        assertTrue(drawerBounds.left > finderBounds.left + 40f)
+
+        rule.onNodeWithTag("camera_viewfinder").performTouchInput {
+            click(Offset(20f, centerY))
+        }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("camera_tools_panel").assertCountEquals(0)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w400dp-h800dp-mdpi")
+class FilmAdvanceLeverUiTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test
+    fun draggingPastSixtyPercentThresholdAdvancesFilm() {
+        var advances = 0
+        rule.setContent {
+            FilmAdvanceLever(
+                cocked = false,
+                accent = Color.Red,
+                nudge = 0,
+                autoStroke = 0,
+                modifier = Modifier.testTag("film_lever"),
+                guidanceEnabled = false,
+            ) {
+                advances++
+            }
+        }
+
+        // Short slow drag below threshold springs back without advancing.
+        rule.onNodeWithTag("film_lever").performTouchInput {
+            swipeRight(startX = 10f, endX = 46f, durationMillis = 400)
+        }
+        rule.waitForIdle()
+        assertEquals(0, advances)
+
+        // Slow drag past the 0.6f threshold advances the film even well below the old 0.8f bar.
+        rule.onNodeWithTag("film_lever").performTouchInput {
+            swipeRight(startX = 6f, endX = 82f, durationMillis = 500)
+        }
+        rule.waitForIdle()
+        assertEquals(1, advances)
+    }
+
+    @Test
+    fun quickRightFlickPastFortyFivePercentAdvancesFilm() {
+        var advances = 0
+        rule.setContent {
+            FilmAdvanceLever(
+                cocked = false,
+                accent = Color.Red,
+                nudge = 0,
+                autoStroke = 0,
+                modifier = Modifier.testTag("film_lever"),
+                guidanceEnabled = false,
+            ) {
+                advances++
+            }
+        }
+
+        // Quick right flick between 0.45f and 0.60f travel completes the stroke.
+        rule.onNodeWithTag("film_lever").performTouchInput {
+            swipeRight(startX = 8f, endX = 70f, durationMillis = 80)
+        }
+        rule.waitForIdle()
+        assertEquals(1, advances)
     }
 }

@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
@@ -69,6 +70,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -118,6 +120,18 @@ private class CameraSession(val camera: Camera, val preview: Preview, val captur
                             /** For raw capture into memory; null when the camera would not tell. */
                             val chars: android.hardware.camera2.CameraCharacteristics? = null)
 
+internal fun shouldDismissCameraToolsOnBack(
+    toolsOpen: Boolean,
+    activeSheet: Sheet,
+    coffeePrompt: Boolean,
+    settingsOpen: Boolean,
+): Boolean = toolsOpen && activeSheet == Sheet.NONE && !coffeePrompt && !settingsOpen
+
+internal fun shouldDismissCameraToolsOnViewfinderTap(
+    toolsOpen: Boolean,
+    waistLevel: Boolean,
+): Boolean = !waistLevel && toolsOpen
+
 /**
  * The camera: a live viewfinder through the loaded film, and a shutter that saves the
  * untouched original (the sensor's raw data as DNG when the device offers it) to the
@@ -132,6 +146,8 @@ fun CameraScreen(state: AppState) {
     val scope = rememberCoroutineScope()
     val look by state.camLook.collectAsState()
     val activeSheet by state.sheet.collectAsState()
+    val coffeePrompt by state.coffeePrompt.collectAsState()
+    val settingsOpen by state.settingsOpen.collectAsState()
     val accent by animateColorAsState(Color(Catalog.film(look.film).accent), tween(500), label = "accent")
     var tool by rememberSaveable { mutableStateOf("film") }
     var front by rememberSaveable { mutableStateOf(false) }
@@ -529,6 +545,9 @@ fun CameraScreen(state: AppState) {
     val hinge = fold.hinge?.translate(-origin)
     val density = androidx.compose.ui.platform.LocalDensity.current
     var toolsOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = shouldDismissCameraToolsOnBack(toolsOpen, activeSheet, coffeePrompt, settingsOpen)) {
+        toolsOpen = false
+    }
     val items by state.library.items.collectAsState()
     val last = items.firstOrNull()
     val positive = state.app.engine.film(LookMapper.filmStock(look)).isPositive
@@ -572,14 +591,27 @@ fun CameraScreen(state: AppState) {
         // the film settings stay out of the way until asked for
         val toolsInk by animateColorAsState(if (toolsOpen) Pal.dink else Pal.text, tween(180), label = "toolsInk")
         val toolsBg by animateColorAsState(if (toolsOpen) accent else Color.Transparent, tween(180), label = "toolsBg")
-        Text(stringResource(R.string.adjust), color = toolsInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 2.dp)
+        Text(stringResource(if (toolsOpen) R.string.done else R.string.adjust), color = toolsInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 2.dp)
+            .testTag("camera_adjust_button")
             .springClick { toolsOpen = !toolsOpen }.graphicsLayer { rotationZ = iconTurn }.clip(RoundedCornerShape(14.dp)).background(toolsBg)
             .border(1.dp, accent, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 5.dp))
     }
 
     val viewfinderPart: @Composable (Modifier, Boolean) -> Unit = { modifier, waistLevel ->
+        val currentToolsOpen by rememberUpdatedState(toolsOpen)
+        val currentWaistLevel by rememberUpdatedState(waistLevel)
         val finderPad = if (waistLevel) Modifier.padding(18.dp) else Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        Box(modifier.then(finderPad), contentAlignment = Alignment.Center) {
+        Box(
+            modifier
+                .then(finderPad)
+                .testTag("camera_viewfinder")
+                .pointerInput(waistLevel, toolsOpen) {
+                    if (shouldDismissCameraToolsOnViewfinderTap(currentToolsOpen, currentWaistLevel)) {
+                        detectTapGestures { toolsOpen = false }
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
             val aspect = if (waistLevel) {
                 // Ground glass is square for 6×6, otherwise the format's own aspect, kept portrait-friendly.
                 val fmt = Catalog.format(look.format).aspect.toFloat()
@@ -596,7 +628,10 @@ fun CameraScreen(state: AppState) {
                         .border(1.dp, Color(0xFFC4A574).copy(alpha = 0.7f), RoundedCornerShape(1.dp))
                         .background(Color(0xFF1A140C))
                     else Modifier)
-                    .pointerInput(session) {
+                    .pointerInput(session, waistLevel, toolsOpen) {
+                        if (shouldDismissCameraToolsOnViewfinderTap(currentToolsOpen, currentWaistLevel)) {
+                            return@pointerInput
+                        }
                         // tap: focus and meter the sensor there (released after a few seconds);
                         // long press: hold focus until the next tap (AE continues to meter)
                         fun focusOn(p: Offset, lock: Boolean) {
@@ -632,7 +667,10 @@ fun CameraScreen(state: AppState) {
                             onDoubleTap = { evBias = 0f },
                         )
                     }
-                    .pointerInput(session, zoomRange, zoomStops) {
+                    .pointerInput(session, zoomRange, zoomStops, waistLevel, toolsOpen) {
+                        if (shouldDismissCameraToolsOnViewfinderTap(currentToolsOpen, currentWaistLevel)) {
+                            return@pointerInput
+                        }
                         // pinch to zoom: follows the fingers directly, no animation
                         detectTransformGestures { _, pan, change, _ ->
                             if (change != 1f) {
@@ -869,18 +907,55 @@ fun CameraScreen(state: AppState) {
             }
         }
     }
+    val tabletop = fold.posture == Posture.TABLETOP && hinge != null && hinge.top > 0f
+    val book = fold.posture == Posture.BOOK && hinge != null && hinge.left > 0f
+    val toolsWaistLevel = tabletop || book
+    val toolsDismissDirection = if (landscape && !toolsWaistLevel) {
+        ToolDeckDismissDirection.RIGHT
+    } else {
+        ToolDeckDismissDirection.DOWN
+    }
+    val dismissDrag = remember { Animatable(0f) }
+    LaunchedEffect(toolsOpen, toolsDismissDirection) {
+        if (toolsOpen) dismissDrag.snapTo(0f)
+    }
     val toolsPart: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier.clip(RoundedCornerShape(14.dp)).background(Pal.darkPanel.copy(alpha = 0.96f))) {
-            ToolDeck(state, tool, { tool = it }, look, accent, positive, isVideo = false,
-                onSet = { _, l -> state.setCamLook(l) }, onApply = { state.setCamLook(it) })
+        Box(
+            modifier
+                .graphicsLayer {
+                    if (toolsDismissDirection == ToolDeckDismissDirection.RIGHT) {
+                        translationX = dismissDrag.value
+                    } else {
+                        translationY = dismissDrag.value
+                    }
+                }
+                .clip(RoundedCornerShape(14.dp))
+                .background(Pal.darkPanel.copy(alpha = 0.96f))
+                .pointerInput(Unit) { detectTapGestures { } }
+                .testTag("camera_tools_panel"),
+        ) {
+            ToolDeck(
+                state = state,
+                tool = tool,
+                onTool = { tool = it },
+                look = look,
+                accent = accent,
+                positive = positive,
+                isVideo = false,
+                onSet = { _, l -> state.setCamLook(l) },
+                onApply = { state.setCamLook(it) },
+                onDismiss = { toolsOpen = false },
+                dismissDirection = toolsDismissDirection,
+                enableDismissSwipe = !toolsWaistLevel,
+                onDismissDrag = { offset -> scope.launch { dismissDrag.snapTo(offset) } },
+                onDismissCancel = { scope.launch { dismissDrag.animateTo(0f, Motion.glide) } },
+            )
         }
     }
 
     // ------------------------------------------------------------------ layout
     Box(Modifier.fillMaxSize().background(Pal.dark).statusBarsPadding().navigationBarsPadding()
         .displayCutoutPadding().onGloballyPositioned { origin = it.positionInWindow() }) {
-        val tabletop = fold.posture == Posture.TABLETOP && hinge != null && hinge.top > 0f
-        val book = fold.posture == Posture.BOOK && hinge != null && hinge.left > 0f
         when {
             tabletop -> Column(Modifier.fillMaxSize().background(Color(0xFF1C1916))) {
                 // Waist-level finder: the upright half (behind the rear lenses) is the metal control deck.

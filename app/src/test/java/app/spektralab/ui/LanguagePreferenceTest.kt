@@ -60,9 +60,30 @@ class LanguagePreferenceTest {
         assertEquals("Library", stringFor("fr"))
     }
 
-    private fun stringFor(tag: String): String {
+    @Test
+    fun cameraAdjustmentDismissStringsResolveForEverySupportedLocale() {
+        assertEquals("Done", stringFor("en", R.string.done))
+        assertEquals("完成", stringFor("zh-CN", R.string.done))
+        assertEquals("完成", stringFor("zh-SG", R.string.done))
+        assertEquals("完成", stringFor("zh-TW", R.string.done))
+        assertEquals("完成", stringFor("zh-HK", R.string.done))
+        assertEquals("完成", stringFor("zh-Hant", R.string.done))
+        assertEquals("完成", stringFor("zh-Hans", R.string.done))
+        assertEquals("Done", stringFor("fr", R.string.done))
+
+        assertEquals("Close adjustments", stringFor("en", R.string.close_adjustments))
+        assertEquals("收起调整", stringFor("zh-CN", R.string.close_adjustments))
+        assertEquals("收起调整", stringFor("zh-SG", R.string.close_adjustments))
+        assertEquals("收起調整", stringFor("zh-TW", R.string.close_adjustments))
+        assertEquals("收起調整", stringFor("zh-HK", R.string.close_adjustments))
+        assertEquals("收起調整", stringFor("zh-Hant", R.string.close_adjustments))
+        assertEquals("收起调整", stringFor("zh-Hans", R.string.close_adjustments))
+        assertEquals("Close adjustments", stringFor("fr", R.string.close_adjustments))
+    }
+
+    private fun stringFor(tag: String, resId: Int = R.string.library_title): String {
         val configuration = Configuration(context.resources.configuration)
         configuration.setLocales(LocaleList.forLanguageTags(tag))
-        return context.createConfigurationContext(configuration).getString(R.string.library_title)
+        return context.createConfigurationContext(configuration).getString(resId)
     }
 }

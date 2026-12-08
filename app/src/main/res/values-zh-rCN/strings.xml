@@ -144,6 +144,7 @@
     <string name="flash_auto">闪光 自动</string>
     <string name="flash_off">闪光 关</string>
     <string name="adjust">调整</string>
+    <string name="close_adjustments">收起调整</string>
     <string name="camera_permission_explanation">需要相机权限才能取景</string>
     <string name="grant_permission">授权</string>
     <string name="advancing">正在过片…</string>

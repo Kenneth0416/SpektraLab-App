@@ -145,6 +145,7 @@
     <string name="flash_auto">Flash auto</string>
     <string name="flash_off">Flash off</string>
     <string name="adjust">Adjust</string>
+    <string name="close_adjustments">Close adjustments</string>
     <string name="camera_permission_explanation">Camera access is needed for the viewfinder</string>
     <string name="grant_permission">Allow</string>
     <string name="advancing">Advancing film…</string>

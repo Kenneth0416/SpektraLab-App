@@ -36,15 +36,35 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import kotlin.math.abs
+import kotlin.math.hypot
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -333,6 +353,152 @@ fun EditorScreen(state: AppState, id: Long) {
     }
 }
 
+enum class ToolDeckDismissDirection { DOWN, RIGHT }
+
+internal val TOOL_DECK_DISMISS_THRESHOLD = 56.dp
+internal const val TOOL_DECK_FLING_VELOCITY_PX_PER_SEC = 500f
+
+internal fun shouldDismissToolDeckSwipe(
+    direction: ToolDeckDismissDirection,
+    dragDeltaPx: Float,
+    velocityPxPerSec: Float,
+    thresholdPx: Float,
+): Boolean = when (direction) {
+    ToolDeckDismissDirection.DOWN, ToolDeckDismissDirection.RIGHT ->
+        dragDeltaPx >= thresholdPx ||
+            (dragDeltaPx > thresholdPx * 0.35f && velocityPxPerSec >= TOOL_DECK_FLING_VELOCITY_PX_PER_SEC)
+}
+
+/** Minimal darkroom chevron indicating panel collapse direction. */
+@Composable
+internal fun DismissChevronIcon(
+    direction: ToolDeckDismissDirection,
+    modifier: Modifier = Modifier,
+    tint: Color = Pal.dim,
+) {
+    Canvas(modifier.size(16.dp)) {
+        val stroke = Stroke(1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val halfSpan = size.minDimension * 0.34f
+        val depth = size.minDimension * 0.18f
+        val path = Path().apply {
+            when (direction) {
+                ToolDeckDismissDirection.DOWN -> {
+                    moveTo(center.x - halfSpan, center.y - depth)
+                    lineTo(center.x, center.y + depth)
+                    lineTo(center.x + halfSpan, center.y - depth)
+                }
+                ToolDeckDismissDirection.RIGHT -> {
+                    moveTo(center.x - depth, center.y - halfSpan)
+                    lineTo(center.x + depth, center.y)
+                    lineTo(center.x - depth, center.y + halfSpan)
+                }
+            }
+        }
+        drawPath(path, tint, style = stroke)
+    }
+}
+
+@Composable
+private fun Modifier.toolDeckHeaderDismiss(
+    enabled: Boolean,
+    direction: ToolDeckDismissDirection,
+    thresholdPx: Float,
+    canStartRightOnTabs: () -> Boolean,
+    closeAreaLeftPx: () -> Float,
+    onDrag: (Float) -> Unit,
+    onRelease: (dragPx: Float, velocityPxPerSec: Float) -> Unit,
+): Modifier {
+    if (!enabled) return this
+    val currentCanStartRight by rememberUpdatedState(canStartRightOnTabs)
+    val currentCloseAreaLeft by rememberUpdatedState(closeAreaLeftPx)
+    val currentOnDrag by rememberUpdatedState(onDrag)
+    val currentOnRelease by rememberUpdatedState(onRelease)
+    return pointerInput(direction, thresholdPx) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val pointerId = down.id
+            val startedInCloseArea = down.position.x >= currentCloseAreaLeft()
+            val allowRight = startedInCloseArea || currentCanStartRight()
+            val touchSlop = viewConfiguration.touchSlop
+            val tracker = VelocityTracker()
+            var virtualPos = down.position
+            tracker.addPosition(down.uptimeMillis, virtualPos)
+            var totalDx = 0f
+            var totalDy = 0f
+            var claimed = false
+
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == pointerId } ?: event.changes.firstOrNull() ?: break
+                if (!change.pressed) {
+                    if (claimed) {
+                        change.consume()
+                        val vel = tracker.calculateVelocity()
+                        val axisVel = if (direction == ToolDeckDismissDirection.DOWN) vel.y else vel.x
+                        val dragPx = (if (direction == ToolDeckDismissDirection.DOWN) totalDy else totalDx).coerceAtLeast(0f)
+                        currentOnRelease(dragPx, axisVel)
+                    }
+                    break
+                }
+                val step = change.positionChange()
+                totalDx += step.x
+                totalDy += step.y
+                virtualPos += step
+                tracker.addPosition(change.uptimeMillis, virtualPos)
+
+                if (!claimed) {
+                    if (hypot(totalDx, totalDy) > touchSlop) {
+                        val matches = when (direction) {
+                            ToolDeckDismissDirection.DOWN -> totalDy > 0f && totalDy > abs(totalDx) * 1.1f
+                            ToolDeckDismissDirection.RIGHT -> allowRight && totalDx > 0f && totalDx > abs(totalDy) * 1.1f
+                        }
+                        if (matches) {
+                            claimed = true
+                            change.consume()
+                            val dragPx = (if (direction == ToolDeckDismissDirection.DOWN) totalDy else totalDx).coerceAtLeast(0f)
+                            currentOnDrag(dragPx)
+                        } else {
+                            // Let horizontal tab scrolling or upward/other gestures proceed untouched.
+                            break
+                        }
+                    }
+                } else {
+                    change.consume()
+                    val dragPx = (if (direction == ToolDeckDismissDirection.DOWN) totalDy else totalDx).coerceAtLeast(0f)
+                    currentOnDrag(dragPx)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToolTabStrip(
+    tool: String,
+    onTool: (String) -> Unit,
+    look: Look,
+    accent: Color,
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.horizontalScroll(scrollState).padding(horizontal = 8.dp)) {
+        TOOLS.forEach { t ->
+            val modified = t.keys(look) != look
+            val on = t.id == tool
+            val dot by animateFloatAsState(if (modified) 1f else 0f, Motion.settle, label = "dot")
+            val bar by animateFloatAsState(if (on) 1f else 0f, Motion.settle, label = "bar")
+            val ink by animateColorAsState(if (on) Pal.text else Pal.dim, tween(200), label = "tab")
+            Column(Modifier.springClick(0.9f) { onTool(t.id) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                // a dot of the roll's colour pops up when this tool has been touched
+                Box(Modifier.size(5.dp).graphicsLayer { scaleX = dot; scaleY = dot }.clip(CircleShape).background(accent))
+                Text(toolLabel(t.id), color = ink, fontSize = 14.sp)
+                Box(Modifier.width(22.dp).height(2.dp).graphicsLayer { scaleX = bar; alpha = bar.coerceIn(0f, 1f) }.background(accent))
+            }
+        }
+    }
+}
+
 /**
  * Tool tabs + the panel of the selected tool, bound to any look (an item in the editor,
  * or the look loaded in the camera). The film and paper pickers show [source] through
@@ -340,21 +506,72 @@ fun EditorScreen(state: AppState, id: Long) {
  */
 @Composable
 fun ToolDeck(state: AppState, tool: String, onTool: (String) -> Unit, look: Look, accent: Color, positive: Boolean, isVideo: Boolean,
-             onSet: (String, Look) -> Unit, onApply: (Look) -> Unit, source: LibraryItem? = null) {
+             onSet: (String, Look) -> Unit, onApply: (Look) -> Unit, source: LibraryItem? = null,
+             onDismiss: (() -> Unit)? = null,
+             dismissDirection: ToolDeckDismissDirection = ToolDeckDismissDirection.DOWN,
+             enableDismissSwipe: Boolean = onDismiss != null,
+             onDismissDrag: (Float) -> Unit = {},
+             onDismissCancel: () -> Unit = {}) {
     Column(Modifier.fillMaxSize().dealIn(2, fromY = 120f)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
-            TOOLS.forEach { t ->
-                val modified = t.keys(look) != look
-                val on = t.id == tool
-                val dot by animateFloatAsState(if (modified) 1f else 0f, Motion.settle, label = "dot")
-                val bar by animateFloatAsState(if (on) 1f else 0f, Motion.settle, label = "bar")
-                val ink by animateColorAsState(if (on) Pal.text else Pal.dim, tween(200), label = "tab")
-                Column(Modifier.springClick(0.9f) { onTool(t.id) }.padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    // a dot of the roll's colour pops up when this tool has been touched
-                    Box(Modifier.size(5.dp).graphicsLayer { scaleX = dot; scaleY = dot }.clip(CircleShape).background(accent))
-                    Text(toolLabel(t.id), color = ink, fontSize = 14.sp)
-                    Box(Modifier.width(22.dp).height(2.dp).graphicsLayer { scaleX = bar; alpha = bar.coerceIn(0f, 1f) }.background(accent))
+        val tabScroll = rememberScrollState()
+        if (onDismiss == null) {
+            ToolTabStrip(tool, onTool, look, accent, tabScroll, Modifier.fillMaxWidth())
+        } else {
+            var closeButtonLeftPx by remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+            val thresholdPx = with(LocalDensity.current) { TOOL_DECK_DISMISS_THRESHOLD.toPx() }
+            val currentOnDismiss by rememberUpdatedState(onDismiss)
+            val currentOnDismissDrag by rememberUpdatedState(onDismissDrag)
+            val currentOnDismissCancel by rememberUpdatedState(onDismissCancel)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .testTag("tool_deck_header")
+                    .toolDeckHeaderDismiss(
+                        enabled = enableDismissSwipe,
+                        direction = dismissDirection,
+                        thresholdPx = thresholdPx,
+                        canStartRightOnTabs = { tabScroll.value == 0 },
+                        closeAreaLeftPx = { closeButtonLeftPx },
+                        onDrag = { currentOnDismissDrag(it) },
+                        onRelease = { dragPx, velocity ->
+                            if (shouldDismissToolDeckSwipe(dismissDirection, dragPx, velocity, thresholdPx)) {
+                                currentOnDismiss()
+                            } else {
+                                currentOnDismissCancel()
+                            }
+                        },
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (dismissDirection == ToolDeckDismissDirection.DOWN && enableDismissSwipe) {
+                    Box(
+                        Modifier
+                            .padding(top = 5.dp, bottom = 1.dp)
+                            .width(28.dp)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(Pal.off.copy(alpha = 0.75f))
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    ToolTabStrip(tool, onTool, look, accent, tabScroll, Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).height(16.dp).background(Pal.line))
+                    val closeDescription = stringResource(R.string.close_adjustments)
+                    Box(
+                        Modifier
+                            .defaultMinSize(minWidth = 44.dp, minHeight = 40.dp)
+                            .onGloballyPositioned { closeButtonLeftPx = it.positionInParent().x }
+                            .semantics {
+                                contentDescription = closeDescription
+                                role = Role.Button
+                            }
+                            .testTag("tool_deck_close")
+                            .springClick(0.88f) { currentOnDismiss() }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DismissChevronIcon(dismissDirection, Modifier.size(16.dp), Pal.dim)
+                    }
                 }
             }
         }

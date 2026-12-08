@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "applicationId": "app.silvercam",
-  "versionCode": 7,
-  "versionName": "0.1.6",
+  "versionCode": 8,
+  "versionName": "0.1.7",
   "minSdk": 29,
   "downloadUrl": "https://silvercam.convert-md.com/downloads/Silvercam-Android.apk",
-  "sha256": "95a663e314be56840d5189477a2d45419c110e962fa52c04f3cd214a72cace17",
+  "sha256": "206712400e73f046f37c5c36385eaf0cb6bef61712d3d4ec272377a3be4ba55b",
   "releaseNotes": {
-    "en": "Silvercam has its own Android package and can be installed alongside SpektraLab. For version 0.1.5 or earlier, install this release from the website as a separate app. Existing app data stays in the old installation.",
-    "zh-Hans": "银盐工坊现可与 SpektraLab 同时安装。使用 0.1.5 或更早版本的用户，请从官网单独安装新版。旧数据保留在原应用中。",
-    "zh-Hant": "銀鹽工坊現可與 SpektraLab 同時安裝。使用 0.1.5 或更早版本的用戶，請從官網單獨安裝新版。舊資料保留在原應用程式中。"
+    "en": "Improved camera adjustment panel dismissal (Done toggle, Back gesture, tap viewfinder, header chevron & swipe), smoother film advance with clearer hints, volume-shutter protection while sheets or dialogs are open, dynamic Camera/Lightbox back label in the darkroom, reversal film filter cleanup, coffee dialog layout fix, and lightbox remove confirmation.",
+    "zh-Hans": "优化相机参数面板收起体验（展开按钮改显示「完成」、返回键与点击取景区收起、顶部极简收起键与滑动手势），降低过片拉动门槛并补齐提示，修复弹窗下音量键误拍与多帧 RAW 闪光提示，暗房返回按钮按来源动态显示「相机/灯箱」，反转片隐藏无效滤色滑杆，修复「请我喝一杯」弹窗排版，并为灯箱批量移除增加二次确认。",
+    "zh-Hant": "優化相機參數面板收起體驗（展開按鈕改顯示「完成」、返回鍵與點擊取景區收起、頂部極簡收起鍵與滑動手勢），降低過片拉動門檻並補齊提示，修復彈窗下音量鍵誤拍與多幀 RAW 閃光提示，暗房返回按鈕依來源動態顯示「相機／燈箱」，反轉片隱藏無效濾色滑桿，修復「請我喝一杯」彈窗排版，並為燈箱批次移除增加二次確認。"
   }
 }

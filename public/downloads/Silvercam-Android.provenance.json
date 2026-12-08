@@ -1,23 +1,23 @@
 {
   "schema": 1,
-  "builtAt": "2026-11-26T16:12:08.292Z",
+  "builtAt": "2026-12-08T11:07:13.487Z",
   "apk": {
     "applicationId": "app.silvercam",
-    "versionCode": 7,
-    "versionName": "0.1.6",
+    "versionCode": 8,
+    "versionName": "0.1.7",
     "minSdk": 29
   },
   "signerSha256": "4b813e686aab33e66b24d08b7a77e1085cc5070d0ea521a31200bd5d292a7822",
-  "releaseProperties": "# Native Android release. Keep this URL stable once an APK has been distributed.\n# For website hosting, set this to the site's HTTPS origin (without a trailing slash).\nupdateBaseUrl=https://silvercam.convert-md.com\nversionCode=7\nversionName=0.1.6\n",
+  "releaseProperties": "# Native Android release. Keep this URL stable once an APK has been distributed.\n# For website hosting, set this to the site's HTTPS origin (without a trailing slash).\nupdateBaseUrl=https://silvercam.convert-md.com\nversionCode=8\nversionName=0.1.7\n",
   "releaseNotes": {
-    "en": "Silvercam has its own Android package and can be installed alongside SpektraLab. For version 0.1.5 or earlier, install this release from the website as a separate app. Existing app data stays in the old installation.",
-    "zh-Hans": "银盐工坊现可与 SpektraLab 同时安装。使用 0.1.5 或更早版本的用户，请从官网单独安装新版。旧数据保留在原应用中。",
-    "zh-Hant": "銀鹽工坊現可與 SpektraLab 同時安裝。使用 0.1.5 或更早版本的用戶，請從官網單獨安裝新版。舊資料保留在原應用程式中。"
+    "en": "Improved camera adjustment panel dismissal (Done toggle, Back gesture, tap viewfinder, header chevron & swipe), smoother film advance with clearer hints, volume-shutter protection while sheets or dialogs are open, dynamic Camera/Lightbox back label in the darkroom, reversal film filter cleanup, coffee dialog layout fix, and lightbox remove confirmation.",
+    "zh-Hans": "优化相机参数面板收起体验（展开按钮改显示「完成」、返回键与点击取景区收起、顶部极简收起键与滑动手势），降低过片拉动门槛并补齐提示，修复弹窗下音量键误拍与多帧 RAW 闪光提示，暗房返回按钮按来源动态显示「相机/灯箱」，反转片隐藏无效滤色滑杆，修复「请我喝一杯」弹窗排版，并为灯箱批量移除增加二次确认。",
+    "zh-Hant": "優化相機參數面板收起體驗（展開按鈕改顯示「完成」、返回鍵與點擊取景區收起、頂部極簡收起鍵與滑動手勢），降低過片拉動門檻並補齊提示，修復彈窗下音量鍵誤拍與多幀 RAW 閃光提示，暗房返回按鈕依來源動態顯示「相機／燈箱」，反轉片隱藏無效濾色滑桿，修復「請我喝一杯」彈窗排版，並為燈箱批次移除增加二次確認。"
   },
-  "apkSha256": "95a663e314be56840d5189477a2d45419c110e962fa52c04f3cd214a72cace17",
-  "sourceSha256": "49281a458c0ef214d90ae7c907ba0925579296a972570a8319bcf09a0d74ad8f",
-  "sourceDigest": "b3521dd77ecf937639eca94889d94757b5a77d15bacc2d6d26076f30ac08ac75",
-  "nativeInputDigest": "8aa5cfeaad28b91bc7642f0b975414f5a9d90ed8a71b76bc2ee90669f193604f",
+  "apkSha256": "206712400e73f046f37c5c36385eaf0cb6bef61712d3d4ec272377a3be4ba55b",
+  "sourceSha256": "38be43d5b0909e1c9f03f58492245fd5ce6d267b10515243578f970dc3f7c967",
+  "sourceDigest": "0cb68988abfc365253acc221acaa2238af64ea2a12bebda2f5a70fe5aca4899c",
+  "nativeInputDigest": "7ff1cb5918d1b7c8beb37bec89d1371f322d988aae81896739abef179fb0621f",
   "files": [
     {
       "name": ".gitignore",
@@ -542,7 +542,7 @@
     {
       "name": "app/src/main/java/app/spektralab/MainActivity.kt",
       "mode": 420,
-      "sha256": "9d9def3c1f3b11306b6206f3311a1b766a8f1bdb8096ada2741c07bdad0d51ab"
+      "sha256": "5c9dfe8f4a09ec265fa5d175d4a58cf868dddfbac2aac662d30b53d87b9f53de"
     },
     {
       "name": "app/src/main/java/app/spektralab/SpektraApp.kt",
@@ -707,7 +707,7 @@
     {
       "name": "app/src/main/java/app/spektralab/ui/CameraScreen.kt",
       "mode": 420,
-      "sha256": "c25ad123fc7f062db700ae297b97ee72f069ed09d7a5ba70f62d4f4b03b5ebeb"
+      "sha256": "45a6983273a97084c5fad476241292cc2fdca39f86a618c8f6ac2bac0cb69b39"
     },
     {
       "name": "app/src/main/java/app/spektralab/ui/CatalogText.kt",
@@ -722,7 +722,7 @@
     {
       "name": "app/src/main/java/app/spektralab/ui/CoffeePromptDialog.kt",
       "mode": 420,
-      "sha256": "4b01dba4a5bf430f94320a865d96dd71b7749b113963234b2fdbe1dc9684a6aa"
+      "sha256": "d71b9ec77653727432d4a9f26c73531de900ba3359c98ca4a5ac3c03043ff0cc"
     },
     {
       "name": "app/src/main/java/app/spektralab/ui/Controls.kt",
@@ -732,12 +732,12 @@
     {
       "name": "app/src/main/java/app/spektralab/ui/EditorScreen.kt",
       "mode": 420,
-      "sha256": "842f9f597c87048c59ad5feb503da47c83ed2e07a41ea36bdf6ea04424652e06"
+      "sha256": "049a80ab318a84ea58e8f3a51ab99f2a444410da942b1a5241466b6749951b33"
     },
     {
       "name": "app/src/main/java/app/spektralab/ui/FilmAdvance.kt",
       "mode": 420,
-      "sha256": "dbd2ac491cc33c8f757bacc77ca30d64ac50235a7d6fc72eac643ae51f74dc93"
+      "sha256": "645e372ce8fcda7cd61d97b2f74d31062aab8945bc8aa363b29ac349c45ebe15"
     },
     {
       "name": "app/src/main/java/app/spektralab/ui/FilmPackages.kt",
@@ -752,7 +752,7 @@
     {
       "name": "app/src/main/java/app/spektralab/ui/LibraryScreen.kt",
       "mode": 420,
-      "sha256": "e54a763b7545014473b75020e3402b11a873e6bf7587ad720bdf1e10640f0a4e"
+      "sha256": "ef755b22e8f6620a828a3d715a2c869615a45b3d662900880a600da8048cb797"
     },
     {
       "name": "app/src/main/java/app/spektralab/ui/Motion.kt",
@@ -867,7 +867,7 @@
     {
       "name": "app/src/main/res/values-zh-rCN/strings.xml",
       "mode": 420,
-      "sha256": "d59442285c8d5b877593f09c05f4d138c07d3b234aeba92099bf2cccc36ba9e7"
+      "sha256": "9b2cc3f78640c5e4e065b78f90c055c9ad0e72502e482e40f215d5fea45b862c"
     },
     {
       "name": "app/src/main/res/values-zh-rCN/updates.xml",
@@ -877,7 +877,7 @@
     {
       "name": "app/src/main/res/values-zh-rTW/strings.xml",
       "mode": 420,
-      "sha256": "da212929456d1e6648665707fba400d3f84eb4785eff7f506da1ae829def0859"
+      "sha256": "9aee3362e4cdee53caec67aa0bc115bb60315dc907302302f9bd09be19318116"
     },
     {
       "name": "app/src/main/res/values-zh-rTW/updates.xml",
@@ -892,7 +892,7 @@
     {
       "name": "app/src/main/res/values/strings.xml",
       "mode": 420,
-      "sha256": "db30c1336be71490c4357bfffff100de414ccd40ffa0a7488b1bda944b29067f"
+      "sha256": "4a04b35cb3a5b0dd3ef304e95c0be4bc2a5c6a046252b7c0f0234364901a8bb7"
     },
     {
       "name": "app/src/main/res/values/themes.xml",
@@ -1010,6 +1010,11 @@
       "sha256": "88c902459157f4d672e63fa4603264bf938303aca2848a91885690bb5e4a8585"
     },
     {
+      "name": "app/src/test/java/app/spektralab/ui/CameraToolsDismissTest.kt",
+      "mode": 420,
+      "sha256": "b3bb60e1ff0f6299ccb4b83dc0e6bb355d31c19050380ee724cc0ca61acf499f"
+    },
+    {
       "name": "app/src/test/java/app/spektralab/ui/CoffeePromptTest.kt",
       "mode": 420,
       "sha256": "eac6bce976df019144087008ae1f85b372d85c76322e429c9d5c067adc967d5f"
@@ -1025,9 +1030,19 @@
       "sha256": "0d8970f98413aa174486e0a900b9fd847bdbabe587305d42bbcf810f445e49f0"
     },
     {
+      "name": "app/src/test/java/app/spektralab/ui/EditorUxFixesTest.kt",
+      "mode": 420,
+      "sha256": "bfa5d4e884cd7b5de083b02f9e7b42a05034f0878f22bbda5ba348ced9a187db"
+    },
+    {
+      "name": "app/src/test/java/app/spektralab/ui/GlobalAndLibraryUxFixesTest.kt",
+      "mode": 420,
+      "sha256": "eb8a95b149ea8d8693aded4d9c5df94380ef325ff74e593a510446d5b321ba2a"
+    },
+    {
       "name": "app/src/test/java/app/spektralab/ui/LanguagePreferenceTest.kt",
       "mode": 420,
-      "sha256": "b289b1480b746b18c8cc70fc0fe7c058639b36720625895662780f0bfc9d023a"
+      "sha256": "b972dd69949280d2ed5511209eb127c67efbda37dffed9ffe3101576322928e3"
     },
     {
       "name": "app/src/test/java/app/spektralab/ui/MotionSnapshotTest.kt",
@@ -1802,12 +1817,12 @@
     {
       "name": "release/android-notes.json",
       "mode": 420,
-      "sha256": "0fcefc2775e29f27e53b98064bd88a3c579f3127725c677aab15bfd5d004191f"
+      "sha256": "fba1368fc71262fab22e4df7120073bed9d52ad21e2cc7e3c82bfb77c149e420"
     },
     {
       "name": "release/android.properties",
       "mode": 420,
-      "sha256": "1fa1559403df085111d87d5e0688957a2a7c389cec20e0ea73541a68b393acb3"
+      "sha256": "3ee07e0df49fe2ccca6e766330714d2ac80866a885d0f94d8266705fe21b32f7"
     },
     {
       "name": "scripts/build-android.mjs",
